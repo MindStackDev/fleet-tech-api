@@ -22,7 +22,7 @@ final class StoreVehicleRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'company_id' => ['required', 'exists:companies,id'],
+            'company_id' => ['nullable', 'exists:companies,id'],
             'vehicle_type_id' => ['required', 'exists:vehicle_types,id'],
             'plate_number' => [
                 'required',

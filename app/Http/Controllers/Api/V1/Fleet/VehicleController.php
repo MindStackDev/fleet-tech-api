@@ -8,6 +8,7 @@ use App\Enums\DefectStatus;
 use App\Enums\VehicleStatus;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Api\V1\Fleet\StoreVehicleRequest;
+use App\Http\Requests\Api\V1\Fleet\UpdateVehicleRequest;
 use App\Http\Resources\Api\V1\Fleet\VehicleResource;
 use App\Models\Vehicle;
 use Illuminate\Http\JsonResponse;
@@ -71,7 +72,7 @@ final class VehicleController extends Controller
     {
         $data = $request->validated();
         $vehicle = Vehicle::create([
-            'company_id' => $data['company_id'],
+            'company_id' => $data['company_id'] ?? $request->user()->company_id,
             'vehicle_type_id' => $data['vehicle_type_id'],
             'plate_number' => strtoupper((string) $data['plate_number']),
             'vin' => isset($data['vin']) ? strtoupper((string) $data['vin']) : null,
@@ -93,5 +94,70 @@ final class VehicleController extends Controller
                 'timestamp' => now()->toIso8601String(),
             ],
         ], Response::HTTP_CREATED);
+    }
+
+    public function update(UpdateVehicleRequest $request, int $id): JsonResponse
+    {
+        $vehicle = Vehicle::findOrFail($id);
+        $data = $request->validated();
+
+        if (isset($data['plate_number'])) {
+            $data['plate_number'] = strtoupper((string) $data['plate_number']);
+        }
+        if (isset($data['vin'])) {
+            $data['vin'] = strtoupper((string) $data['vin']);
+        }
+        if (isset($data['status'])) {
+            $data['status'] = VehicleStatus::from($data['status']);
+        }
+
+        $vehicle->update($data);
+        $vehicle->load(['vehicleType', 'company']);
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Unidad actualizada exitosamente.',
+            'data' => new VehicleResource($vehicle),
+            'meta' => [
+                'timestamp' => now()->toIso8601String(),
+            ],
+        ], Response::HTTP_OK);
+    }
+
+    public function updateStatus(Request $request, int $id): JsonResponse
+    {
+        $request->validate([
+            'status' => ['required', 'string', 'in:active,in_maintenance,out_of_service'],
+        ]);
+
+        $vehicle = Vehicle::findOrFail($id);
+        $vehicle->update([
+            'status' => VehicleStatus::from($request->string('status')->toString()),
+        ]);
+        $vehicle->load(['vehicleType', 'company']);
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Estado de la unidad actualizado a ' . $vehicle->status->label(),
+            'data' => new VehicleResource($vehicle),
+            'meta' => [
+                'timestamp' => now()->toIso8601String(),
+            ],
+        ], Response::HTTP_OK);
+    }
+
+    public function destroy(int $id): JsonResponse
+    {
+        $vehicle = Vehicle::findOrFail($id);
+        $plate = $vehicle->plate_number;
+        $vehicle->delete();
+
+        return response()->json([
+            'success' => true,
+            'message' => "Unidad {$plate} eliminada del padrón activo.",
+            'meta' => [
+                'timestamp' => now()->toIso8601String(),
+            ],
+        ], Response::HTTP_OK);
     }
 }
