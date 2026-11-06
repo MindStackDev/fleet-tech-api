@@ -4,8 +4,10 @@ declare(strict_types=1);
 
 namespace App\Http\Requests\Api\V1\Admin;
 
+use App\Enums\UserRole;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\Rules\Enum;
 
 final class UpdateOperatorRequest extends FormRequest
 {
@@ -19,7 +21,7 @@ final class UpdateOperatorRequest extends FormRequest
      */
     public function rules(): array
     {
-        $operatorId = $this->route('id');
+        $operatorId = $this->route('id') ?? $this->route('operator');
 
         return [
             'name' => [
@@ -28,6 +30,14 @@ final class UpdateOperatorRequest extends FormRequest
                 'min:3',
                 'max:100',
                 'regex:/^[\pL\s]+$/u',
+            ],
+            'dni' => [
+                'sometimes',
+                'required',
+                'string',
+                'min:8',
+                'max:20',
+                Rule::unique('users', 'dni')->ignore($operatorId),
             ],
             'email' => [
                 'sometimes',
@@ -41,14 +51,39 @@ final class UpdateOperatorRequest extends FormRequest
                 'string',
                 'min:6',
                 'max:50',
+                'confirmed',
+            ],
+            'password_confirmation' => [
+                'required_with:password',
+                'nullable',
+                'string',
             ],
             'phone' => [
                 'nullable',
                 'string',
-                'regex:/^(\+?51)?\s?9\d{8}$/',
+                'max:30',
+            ],
+            'shift' => [
+                'nullable',
+                'string',
+                'in:morning,afternoon,night,any',
+            ],
+            'role' => [
+                'nullable',
+                new Enum(UserRole::class),
+            ],
+            'emergency_contact' => [
+                'nullable',
+                'string',
+                'max:100',
+            ],
+            'notes' => [
+                'nullable',
+                'string',
+                'max:500',
             ],
             'is_active' => [
-                'sometimes',
+                'nullable',
                 'boolean',
             ],
         ];
@@ -62,14 +97,19 @@ final class UpdateOperatorRequest extends FormRequest
         return [
             'name.min' => 'El nombre debe tener al menos 3 caracteres.',
             'name.max' => 'El nombre no puede superar los 100 caracteres.',
-            'name.regex' => 'El nombre solo puede contener letras y espacios (sin números ni caracteres especiales como @ o símbolos).',
+            'name.regex' => 'El nombre solo puede contener letras y espacios.',
 
-            'email.email' => 'Debes ingresar un correo electrónico válido con formato correcto (ejemplo@dominio.com).',
-            'email.unique' => 'Este correo ya se encuentra registrado por otro usuario.',
+            'dni.required' => 'El documento de identidad (DNI) es obligatorio.',
+            'dni.min' => 'El DNI debe tener al menos 8 dígitos.',
+            'dni.unique' => 'Este número de documento ya pertenece a otro colaborador.',
+
+            'email.email' => 'Debes ingresar un correo electrónico válido.',
+            'email.unique' => 'Este correo ya pertenece a otro colaborador registrado.',
 
             'password.min' => 'La contraseña debe contener al menos 6 caracteres.',
+            'password.confirmed' => 'La confirmación de la contraseña no coincide.',
 
-            'phone.regex' => 'El teléfono debe ser un celular válido de 9 dígitos (ej. 987654321 o +51 987654321, sin letras ni símbolos).',
+            'shift.in' => 'El turno seleccionado no es válido.',
         ];
     }
 }

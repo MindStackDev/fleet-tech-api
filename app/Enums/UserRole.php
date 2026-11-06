@@ -15,9 +15,9 @@ enum UserRole: string
     {
         return match ($this) {
             self::ADMIN => 'Administrador',
-            self::SUPERVISOR => 'Supervisor de Patio',
-            self::OPERATOR => 'Operador de Turno',
-            self::TECHNICIAN => 'Técnico Mecánico',
+            self::SUPERVISOR => 'Supervisor de Operaciones',
+            self::OPERATOR => 'Inspector de Patio',
+            self::TECHNICIAN => 'Técnico Instalador / Mecánico',
         };
     }
 }

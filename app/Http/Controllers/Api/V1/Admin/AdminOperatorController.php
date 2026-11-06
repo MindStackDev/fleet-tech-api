@@ -21,10 +21,16 @@ final class AdminOperatorController extends Controller
     {
         $user = $request->user();
         $query = User::query()
-            ->with('company')
-            ->where('role', UserRole::OPERATOR);
+            ->with('company');
 
-        if ($user->company_id) {
+        if ($request->filled('role')) {
+            $query->where('role', $request->query('role'));
+        } else {
+            // Mostrar personal operativo de patio (inspectores, técnicos, supervisores)
+            $query->whereIn('role', [UserRole::OPERATOR, UserRole::TECHNICIAN, UserRole::SUPERVISOR]);
+        }
+
+        if ($user && $user->company_id) {
             $query->where('company_id', $user->company_id);
         }
 
@@ -33,8 +39,14 @@ final class AdminOperatorController extends Controller
             $query->where(function ($q) use ($search) {
                 $q->where('name', 'ilike', "%{$search}%")
                   ->orWhere('email', 'ilike', "%{$search}%")
-                  ->orWhere('phone', 'ilike', "%{$search}%");
+                  ->orWhere('dni', 'ilike', "%{$search}%")
+                  ->orWhere('phone', 'ilike', "%{$search}%")
+                  ->orWhere('notes', 'ilike', "%{$search}%");
             });
+        }
+
+        if ($request->filled('shift')) {
+            $query->where('shift', $request->query('shift'));
         }
 
         if ($request->filled('status')) {
@@ -44,12 +56,12 @@ final class AdminOperatorController extends Controller
 
         $operators = $query->withCount(['performedInspections', 'receivedInspections'])
             ->orderBy('name')
-            ->paginate((int) $request->query('per_page', 20));
+            ->paginate((int) $request->query('per_page', 50));
 
         return response()->json([
             'success' => true,
-            'message' => 'Lista de operadores recuperada exitosamente.',
-            'data' => $operators->items(),
+            'message' => 'Lista de personal de patio recuperada exitosamente.',
+            'data' => UserResource::collection($operators),
             'meta' => [
                 'current_page' => $operators->currentPage(),
                 'last_page' => $operators->lastPage(),
@@ -63,14 +75,23 @@ final class AdminOperatorController extends Controller
     public function store(StoreOperatorRequest $request): JsonResponse
     {
         $admin = $request->user();
+        $data = $request->validated();
+
+        $role = isset($data['role'])
+            ? UserRole::from((string) $data['role'])
+            : UserRole::OPERATOR;
 
         $operator = User::create([
             'company_id' => $admin->company_id,
-            'name' => $request->validated('name'),
-            'email' => $request->validated('email'),
-            'password' => Hash::make($request->validated('password')),
-            'phone' => $request->validated('phone'),
-            'role' => UserRole::OPERATOR,
+            'name' => $data['name'],
+            'dni' => $data['dni'],
+            'email' => $data['email'],
+            'password' => Hash::make($data['password']),
+            'phone' => $data['phone'] ?? null,
+            'shift' => $data['shift'] ?? 'morning',
+            'emergency_contact' => $data['emergency_contact'] ?? null,
+            'notes' => $data['notes'] ?? null,
+            'role' => $role,
             'is_active' => $request->boolean('is_active', true),
         ]);
 
@@ -78,7 +99,7 @@ final class AdminOperatorController extends Controller
 
         return response()->json([
             'success' => true,
-            'message' => 'Operador registrado correctamente en el sistema.',
+            'message' => "Personal {$operator->name} registrado correctamente.",
             'data' => new UserResource($operator),
             'meta' => [
                 'timestamp' => now()->toIso8601String(),
@@ -89,13 +110,12 @@ final class AdminOperatorController extends Controller
     public function show(Request $request, int $id): JsonResponse
     {
         $operator = User::with(['company', 'performedInspections.vehicle', 'receivedInspections.vehicle'])
-            ->where('role', UserRole::OPERATOR)
             ->findOrFail($id);
 
         return response()->json([
             'success' => true,
-            'message' => 'Detalle del operador obtenido correctamente.',
-            'data' => $operator,
+            'message' => 'Detalle del colaborador obtenido correctamente.',
+            'data' => new UserResource($operator),
             'meta' => [
                 'timestamp' => now()->toIso8601String(),
             ],
@@ -104,7 +124,7 @@ final class AdminOperatorController extends Controller
 
     public function update(UpdateOperatorRequest $request, int $id): JsonResponse
     {
-        $operator = User::where('role', UserRole::OPERATOR)->findOrFail($id);
+        $operator = User::findOrFail($id);
 
         $data = $request->validated();
         if (!empty($data['password'])) {
@@ -112,13 +132,18 @@ final class AdminOperatorController extends Controller
         } else {
             unset($data['password']);
         }
+        unset($data['password_confirmation']);
+
+        if (isset($data['role'])) {
+            $data['role'] = UserRole::from((string) $data['role']);
+        }
 
         $operator->update($data);
         $operator->load('company');
 
         return response()->json([
             'success' => true,
-            'message' => 'Datos del operador actualizados satisfactoriamente.',
+            'message' => "Datos de {$operator->name} actualizados satisfactoriamente.",
             'data' => new UserResource($operator),
             'meta' => [
                 'timestamp' => now()->toIso8601String(),
@@ -128,13 +153,15 @@ final class AdminOperatorController extends Controller
 
     public function toggleStatus(Request $request, int $id): JsonResponse
     {
-        $operator = User::where('role', UserRole::OPERATOR)->findOrFail($id);
+        $operator = User::findOrFail($id);
         $operator->is_active = !$operator->is_active;
         $operator->save();
 
         return response()->json([
             'success' => true,
-            'message' => $operator->is_active ? 'Operador activado exitosamente.' : 'Operador desactivado exitosamente.',
+            'message' => $operator->is_active
+                ? "Colaborador {$operator->name} habilitado en patio."
+                : "Colaborador {$operator->name} suspendido/desactivado.",
             'data' => new UserResource($operator),
             'meta' => [
                 'timestamp' => now()->toIso8601String(),
@@ -144,15 +171,31 @@ final class AdminOperatorController extends Controller
 
     public function destroy(int $id): JsonResponse
     {
-        $operator = User::where('role', UserRole::OPERATOR)->findOrFail($id);
-        
-        // Desactivación preventiva para preservar integridad referencial de inspecciones
-        $operator->is_active = false;
-        $operator->save();
+        $operator = User::findOrFail($id);
+        $name = $operator->name;
+
+        // Comprobar si tiene registros de inspecciones históricas
+        $hasHistory = $operator->performedInspections()->exists() || $operator->receivedInspections()->exists();
+
+        if ($hasHistory) {
+            $operator->is_active = false;
+            $operator->save();
+
+            return response()->json([
+                'success' => true,
+                'message' => "Colaborador {$name} dado de baja (desactivado) para preservar el historial de auditorías.",
+                'data' => null,
+                'meta' => [
+                    'timestamp' => now()->toIso8601String(),
+                ],
+            ], Response::HTTP_OK);
+        }
+
+        $operator->delete();
 
         return response()->json([
             'success' => true,
-            'message' => 'Operador dado de baja del sistema.',
+            'message' => "Registro de {$name} eliminado completamente del sistema.",
             'data' => null,
             'meta' => [
                 'timestamp' => now()->toIso8601String(),

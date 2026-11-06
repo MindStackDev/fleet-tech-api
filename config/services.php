@@ -35,4 +35,9 @@ return [
         ],
     ],
 
+    'reniec' => [
+        'base_url' => env('RENIEC_API_URL', 'https://api.apis.net.pe/v2/reniec/dni'),
+        'token' => env('RENIEC_API_TOKEN'),
+    ],
+
 ];

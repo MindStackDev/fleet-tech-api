@@ -21,11 +21,17 @@ final class UserResource extends JsonResource
         return [
             'id' => $this->id,
             'name' => $this->name,
+            'dni' => $this->dni,
             'email' => $this->email,
             'role' => $this->role->value,
             'role_label' => $this->role->label(),
             'phone' => $this->phone,
+            'shift' => $this->shift,
+            'emergency_contact' => $this->emergency_contact,
+            'notes' => $this->notes,
             'is_active' => $this->is_active,
+            'performed_inspections_count' => $this->performed_inspections_count ?? 0,
+            'received_inspections_count' => $this->received_inspections_count ?? 0,
             'company' => [
                 'id' => $this->company?->id,
                 'name' => $this->company?->name,

@@ -21,10 +21,17 @@ final class User extends Authenticatable
     protected $fillable = [
         'company_id',
         'name',
+        'dni',
         'email',
         'password',
         'role',
         'phone',
+        'license_number',
+        'license_category',
+        'license_expires_at',
+        'shift',
+        'emergency_contact',
+        'notes',
         'is_active',
     ];
 
@@ -40,6 +47,7 @@ final class User extends Authenticatable
             'password' => 'hashed',
             'role' => UserRole::class,
             'is_active' => 'boolean',
+            'license_expires_at' => 'date',
         ];
     }
 

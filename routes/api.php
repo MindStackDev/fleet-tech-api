@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use App\Http\Controllers\Api\V1\Admin\AdminDashboardController;
 use App\Http\Controllers\Api\V1\Admin\AdminOperatorController;
+use App\Http\Controllers\Api\V1\Admin\DniLookupController;
 use App\Http\Controllers\Api\V1\Auth\AuthController;
 use App\Http\Controllers\Api\V1\Checklists\TemplateController;
 use App\Http\Controllers\Api\V1\Defects\DefectController;
@@ -37,6 +38,9 @@ Route::prefix('v1')->group(function () {
         Route::get('/vehicles', [VehicleController::class, 'index']);
         Route::get('/vehicles/{id}', [VehicleController::class, 'show']);
         Route::post('/vehicles', [VehicleController::class, 'store']);
+        Route::put('/vehicles/{id}', [VehicleController::class, 'update']);
+        Route::patch('/vehicles/{id}/status', [VehicleController::class, 'updateStatus']);
+        Route::delete('/vehicles/{id}', [VehicleController::class, 'destroy']);
 
         // Plantillas Dinámicas de Checklist
         Route::get('/checklist-templates', [TemplateController::class, 'index']);
@@ -66,6 +70,9 @@ Route::prefix('v1')->group(function () {
             Route::put('/operators/{id}', [AdminOperatorController::class, 'update']);
             Route::patch('/operators/{id}/toggle-status', [AdminOperatorController::class, 'toggleStatus']);
             Route::delete('/operators/{id}', [AdminOperatorController::class, 'destroy']);
+
+            // Consulta y autocompletado de DNI
+            Route::get('/dni-lookup/{dni}', [DniLookupController::class, 'lookup']);
         });
     });
 });
