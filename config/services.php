@@ -40,4 +40,9 @@ return [
         'token' => env('RENIEC_API_TOKEN'),
     ],
 
+    'sunarp' => [
+        'api_url' => env('SUNARP_API_URL', 'https://api.placaapi.pe/v1/vehiculo'),
+        'token' => env('SUNARP_API_TOKEN'),
+    ],
+
 ];
