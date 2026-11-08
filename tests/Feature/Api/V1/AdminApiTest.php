@@ -69,8 +69,10 @@ final class AdminApiTest extends TestCase
         $email = 'operador.test.' . uniqid() . '@fleettech.pe';
         $createResponse = $this->postJson('/api/v1/admin/operators', [
             'name' => 'Operador Test Nuevo',
+            'dni' => '72839102',
             'email' => $email,
             'password' => 'password123',
+            'password_confirmation' => 'password123',
             'phone' => '+51 988777666',
             'is_active' => true,
         ]);

@@ -8,6 +8,8 @@ use App\Http\Controllers\Api\V1\Admin\DniLookupController;
 use App\Http\Controllers\Api\V1\Auth\AuthController;
 use App\Http\Controllers\Api\V1\Checklists\TemplateController;
 use App\Http\Controllers\Api\V1\Defects\DefectController;
+use App\Http\Controllers\Api\V1\Fleet\PlateLookupController;
+use App\Http\Controllers\Api\V1\Fleet\TelematicsController;
 use App\Http\Controllers\Api\V1\Fleet\VehicleController;
 use App\Http\Controllers\Api\V1\Fleet\VehicleTypeController;
 use App\Http\Controllers\Api\V1\Inspections\InspectionController;
@@ -21,9 +23,10 @@ use Illuminate\Support\Facades\Route;
 
 Route::prefix('v1')->group(function () {
     // ------------------------------------------
-    // Autenticación Pública
+    // Autenticación y Servicios Públicos
     // ------------------------------------------
     Route::post('/auth/login', [AuthController::class, 'login']);
+    Route::get('/fleet/plate-lookup/{plate}', [PlateLookupController::class, 'lookup']);
 
     // ------------------------------------------
     // Rutas Protegidas (Laravel Sanctum)
@@ -41,6 +44,13 @@ Route::prefix('v1')->group(function () {
         Route::put('/vehicles/{id}', [VehicleController::class, 'update']);
         Route::patch('/vehicles/{id}/status', [VehicleController::class, 'updateStatus']);
         Route::delete('/vehicles/{id}', [VehicleController::class, 'destroy']);
+
+        // Hardware Telemático & Dispositivos GPS/Sensores
+        Route::get('/telematics/stock', [TelematicsController::class, 'stock']);
+        Route::post('/telematics/stock', [TelematicsController::class, 'addStockItem']);
+        Route::get('/telematics', [TelematicsController::class, 'index']);
+        Route::post('/telematics/{vehicleId}/assign', [TelematicsController::class, 'assignOrUpdate']);
+        Route::post('/telematics/{vehicleId}/ping', [TelematicsController::class, 'pingTest']);
 
         // Plantillas Dinámicas de Checklist
         Route::get('/checklist-templates', [TemplateController::class, 'index']);
@@ -71,8 +81,9 @@ Route::prefix('v1')->group(function () {
             Route::patch('/operators/{id}/toggle-status', [AdminOperatorController::class, 'toggleStatus']);
             Route::delete('/operators/{id}', [AdminOperatorController::class, 'destroy']);
 
-            // Consulta y autocompletado de DNI
+            // Consulta y autocompletado de DNI y Placa
             Route::get('/dni-lookup/{dni}', [DniLookupController::class, 'lookup']);
+            Route::get('/plate-lookup/{plate}', [PlateLookupController::class, 'lookup']);
         });
     });
 });
