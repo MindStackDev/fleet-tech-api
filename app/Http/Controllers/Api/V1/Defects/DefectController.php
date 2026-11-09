@@ -82,6 +82,8 @@ final class DefectController extends Controller
             resolvedEvidencePath: $request->validated('resolved_evidence_path')
         );
 
+        broadcast(new \App\Events\DefectUpdated(new DefectResource($resolved), 'resolved'));
+
         return response()->json([
             'success' => true,
             'message' => 'Defecto subsanado exitosamente. Se evaluó el desbloqueo de la unidad.',

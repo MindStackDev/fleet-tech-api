@@ -137,6 +137,8 @@ final class InspectionService
                 ->update(['status' => VehicleStatus::IN_MAINTENANCE]);
         }
 
+        broadcast(new \App\Events\DefectUpdated($defect, 'created'));
+
         return $defect;
     }
 

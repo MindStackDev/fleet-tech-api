@@ -219,6 +219,8 @@ final class TelematicsController extends Controller
 
         $this->saveBaseStock($baseStock);
 
+        broadcast(new \App\Events\HardwareStockUpdated($validated, 'created'));
+
         return response()->json([
             'success' => true,
             'message' => 'Dispositivo ingresado al almacén de bodega correctamente.',
@@ -422,6 +424,12 @@ final class TelematicsController extends Controller
         $specs['telematics'] = $telematicsData;
         $vehicle->specs = $specs;
         $vehicle->save();
+
+        broadcast(new \App\Events\HardwareStockUpdated([
+            'vehicle_id' => $vehicle->id,
+            'plate_number' => $vehicle->plate_number,
+            'telematics' => $telematicsData,
+        ], 'assigned'));
 
         return response()->json([
             'success' => true,
