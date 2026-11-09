@@ -13,6 +13,7 @@ use App\Http\Controllers\Api\V1\Fleet\TelematicsController;
 use App\Http\Controllers\Api\V1\Fleet\VehicleController;
 use App\Http\Controllers\Api\V1\Fleet\VehicleTypeController;
 use App\Http\Controllers\Api\V1\Inspections\InspectionController;
+use App\Http\Controllers\Api\V1\Tools\ToolController;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -65,6 +66,14 @@ Route::prefix('v1')->group(function () {
         Route::get('/defects', [DefectController::class, 'index']);
         Route::get('/defects/{id}', [DefectController::class, 'show']);
         Route::patch('/defects/{id}/resolve', [DefectController::class, 'resolve']);
+
+        // Kits y Herramientas de Soporte & Relevo de Guardia
+        Route::get('/tools', [ToolController::class, 'index']);
+        Route::post('/tools', [ToolController::class, 'store']);
+        Route::post('/tools/{id}/assign', [ToolController::class, 'assign']);
+        Route::get('/tools/my-kit', [ToolController::class, 'myKit']);
+        Route::post('/tools/shift-handover', [ToolController::class, 'shiftHandover']);
+        Route::get('/tools/handovers', [ToolController::class, 'handovers']);
 
         // ------------------------------------------
         // Rutas Exclusivas de Administrador
