@@ -19,7 +19,11 @@ final class VehicleController extends Controller
 {
     public function index(Request $request): JsonResponse
     {
-        $query = Vehicle::query()->with(['vehicleType', 'company']);
+        $query = Vehicle::query()->with([
+            'vehicleType',
+            'company',
+            'latestInspection.operator',
+        ]);
 
         if ($request->filled('status')) {
             $query->where('status', $request->query('status'));
