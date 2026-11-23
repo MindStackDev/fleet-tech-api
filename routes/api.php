@@ -13,6 +13,7 @@ use App\Http\Controllers\Api\V1\Fleet\TelematicsController;
 use App\Http\Controllers\Api\V1\Fleet\VehicleController;
 use App\Http\Controllers\Api\V1\Fleet\VehicleTypeController;
 use App\Http\Controllers\Api\V1\Inspections\InspectionController;
+use App\Http\Controllers\Api\V1\Shifts\ShiftReportController;
 use App\Http\Controllers\Api\V1\Tools\ToolController;
 use Illuminate\Support\Facades\Route;
 
@@ -74,6 +75,12 @@ Route::prefix('v1')->group(function () {
         Route::get('/tools/my-kit', [ToolController::class, 'myKit']);
         Route::post('/tools/shift-handover', [ToolController::class, 'shiftHandover']);
         Route::get('/tools/handovers', [ToolController::class, 'handovers']);
+
+        // Cierre de Turno y Reporte Consolidado (App Móvil & Correo)
+        Route::get('/shifts/preview', [ShiftReportController::class, 'preview']);
+        Route::post('/shifts/close', [ShiftReportController::class, 'close']);
+        Route::get('/shifts/reports', [ShiftReportController::class, 'index']);
+        Route::get('/shifts/latest', [ShiftReportController::class, 'latest']);
 
         // ------------------------------------------
         // Rutas Exclusivas de Administrador
